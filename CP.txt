@@ -1,0 +1,87 @@
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install pandas streamlit
+streamlit run app.py
+##################################
+
+cd "C:\Users\Manuel\Desktop\Proyectos\Lider\radar-ofertas"
+npm install   
+npm run dev
+
+###########Categorías:############
+Cerveza_Gigante
+Cerveza_Grande
+cervezas
+coca_cola
+hielo
+Pack_12_Cerveza
+Pack_12_Cerveza_Grande
+Pack_18_Cerveza
+Pack_24_Cerveza
+Pack_24_Cerveza_Grande
+Pack_6_Cerveza
+Pack_6_Cerveza_Grande
+piscos
+piscos_1L
+piscos_750
+Promo 1.5L + coca
+Promo 1L + coca
+Promo 1L + coca + hielo
+Promo 750 + coca
+Promo 750 + coca + hielo
+Promo coca
+Promo pisco
+
+
+######################
+Tengo muchos scrappers en python que me tiran informacion a mi BaseDatos.csv
+Esa información son precios de productos (cada scrapper una tienda).
+Lo que quiero es poder visualizar esta info de manera muy agradable, para eso escoge la mejor opcion visual (tu escoge)
+
+Quiero 3 pestañas
+
+Pisco: Filtro por tienda
+Donde estén los top 5 mas baratos:
+piscos
+piscos_1L
+piscos_750
+Promo pisco
+coca_cola
+Promo coca
+hielo
+
+Promo: Filtro por tienda:
+-Promos con coca:
+Promo 750 + coca
+Promo 1L + coca
+Promo 1.5L + coca
+
+Promos con coca y hielo
+Promo 750 + coca + hielo
+Promo 1L + coca + hielo
+Cervezas: Filtro por tienda:
+cervezas
+Cerveza_Grande
+Cerveza_Gigante
+-Promo Pack
+Pack_6_Cerveza
+Pack_12_Cerveza
+Pack_18_Cerveza
+Pack_24_Cerveza
+-Promo pack Grande
+Pack_6_Cerveza_Grande
+Pack_12_Cerveza_Grande
+Pack_24_Cerveza_Grande
+Quiero que el diseño gráfico sea fundamental, que sea bonido, dale color a lo que puedas, no uses emojis. Tienes permitido a hacer cambios
+
+No uses emojis, usa colores para cada tienda:
+Jumbo: Verde claro a blanco
+Unimarc. Rojo fuerte a blanco
+Opera. Amarillo a azul
+Liquidos. Negro a amarillo
+Lider. Azul a blanco
+Oxxo. Rojo a amarillo
+Ok Market. Verde a morado
+
+Es importante que en cada tarjeta esté a lo más abajo su respectiva tienda, con un circulo colorido con esa info. A la izquierda del circulo el nombre de la tienda y a la derecha el link. En casos como lider, solo pon el link para la tienda lider
+

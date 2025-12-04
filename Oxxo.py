@@ -1,0 +1,415 @@
+import csv
+import time
+import re
+from datetime import datetime
+from pathlib import Path
+
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
+
+# ================================================================
+# CONFIGURACIÓN
+# ================================================================
+
+ROOT_DIR = Path(r"C:\Users\Manuel\Desktop\Lider")
+CSV_PATH = ROOT_DIR / "Prueba.csv"
+
+OXXO_BASE = "https://www.rappi.cl"
+
+CATEGORIAS = [
+    ("cervezas", "https://www.rappi.cl/tiendas/900023251-oxxo/cervezas"),
+    ("piscos", "https://www.rappi.cl/tiendas/900023251-oxxo/licores-y-vinos/pisco"),
+]
+
+chrome_options = Options()
+chrome_options.add_argument("--headless")
+chrome_options.add_argument("--no-sandbox")
+chrome_options.add_argument("--disable-dev-shm-usage")
+chrome_options.add_argument("--window-size=1920,1080")
+
+
+def crear_driver():
+    try:
+        print("Instalando/actualizando ChromeDriver para Oxxo...")
+        driver_path = ChromeDriverManager().install()
+        print(f"Driver en: {driver_path}")
+        service = Service(executable_path=driver_path)
+        return webdriver.Chrome(service=service, options=chrome_options)
+    except Exception as e:
+        print(f"Error al iniciar ChromeDriver para Oxxo: {e}")
+        raise SystemExit(1)
+
+
+# ================================================================
+# FUNCIONES COMUNES
+# ================================================================
+
+
+def limpiar_precio(texto: str):
+    if not texto:
+        return None
+    try:
+        return int(
+            texto.replace("$", "")
+            .replace(".", "")
+            .replace(",", "")
+            .replace(" ", "")
+            .strip()
+        )
+    except Exception:
+        return None
+
+
+def abs_url(href: str) -> str:
+    if not href:
+        return ""
+    if href.startswith("http"):
+        return href
+    return f"{OXXO_BASE}{href}"
+
+
+def es_sin_alcohol(nombre: str) -> bool:
+    if not nombre:
+        return False
+    texto = nombre.lower()
+    patrones = [
+        "sin alcohol",
+        "0.0%",
+        "0,0%",
+        "0.0",
+        "0,0",
+        "0 %",
+        "0%",
+    ]
+    return any(p in texto for p in patrones)
+
+
+def es_bebida_excluida(nombre: str) -> bool:
+    if not nombre:
+        return False
+    texto = nombre.lower()
+    patrones = [
+        "whisky",
+        "whiskey",
+        "espumante",
+        "jack & coke",
+        "jack daniel",
+        "jack daniels",
+        "jack daniel's",
+        "sour",
+    ]
+    return any(p in texto for p in patrones)
+
+
+def obtener_volumen_ml(nombre: str):
+    """Intenta extraer el volumen en ml/cc desde el nombre."""
+    if not nombre:
+        return None
+    texto = nombre.lower()
+
+    # Formatos '470 cc', '470cc', '470 ml', '470ml'
+    m = re.search(r"(\d{2,4})\s*(cc|ml)\b", texto)
+    if m:
+        try:
+            return int(m.group(1))
+        except Exception:
+            return None
+
+    # Formatos en litros: '1 l', '1,5 l', '1.5 litros', etc.
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(l|lt|litro|litros)\b", texto)
+    if m:
+        try:
+            num = float(m.group(1).replace(",", "."))
+            return int(num * 1000)
+        except Exception:
+            return None
+
+    return None
+
+
+def ajustar_categoria_cervezas(nombre: str, categoria_actual: str) -> str:
+    """Ajusta la categoría para cervezas (normal/chica, grande, gigante y packs)."""
+    if not nombre:
+        return categoria_actual
+
+    if categoria_actual not in ("cervezas", "Pack_Cerveza"):
+        return categoria_actual
+
+    texto = nombre.lower()
+    volumen = obtener_volumen_ml(nombre)
+    es_gigante = volumen is not None and volumen > 700
+    es_grande = volumen is not None and 400 < volumen <= 700
+
+    tamaños_pack = ["6", "12", "18", "24"]
+    pack_n = None
+    for n in tamaños_pack:
+        patrones_tamaño = [
+            f" {n} ",
+            f" {n}u",
+            f" {n} un",
+            f"x{n}",
+            f"{n}x",
+        ]
+        if any(p in texto for p in patrones_tamaño):
+            pack_n = n
+            break
+
+    if pack_n is not None:
+        if es_gigante:
+            return f"Pack_{pack_n}_Cerveza_Gigante"
+        if es_grande:
+            return f"Pack_{pack_n}_Cerveza_Grande"
+        return f"Pack_{pack_n}_Cerveza"
+
+    if es_gigante:
+        return "Cerveza_Gigante"
+    if es_grande:
+        return "Cerveza_Grande"
+
+    return categoria_actual
+
+
+def ajustar_categoria_piscos(nombre: str, categoria_actual: str) -> str:
+    """Divide piscos en piscos_750 y piscos_1L según volumen."""
+    if categoria_actual != "piscos":
+        return categoria_actual
+
+    volumen = obtener_volumen_ml(nombre)
+    if volumen is None:
+        return categoria_actual
+
+    if 700 <= volumen <= 800:
+        return "piscos_750"
+    if 900 <= volumen <= 1100:
+        return "piscos_1L"
+
+    return categoria_actual
+
+
+def clasificar_categoria_promos(nombre: str, categoria_base: str) -> str:
+    if not nombre:
+        return categoria_base
+    texto = nombre.lower()
+
+    tiene_pisco = "pisco" in texto
+    tiene_coca = "coca cola" in texto or "coca-cola" in texto or "coca " in texto
+    tiene_hielo = "hielo" in texto
+
+    volumen_pisco = obtener_volumen_ml(nombre)
+    es_750 = volumen_pisco is not None and 700 <= volumen_pisco <= 800
+    es_1000 = volumen_pisco is not None and 900 <= volumen_pisco <= 1100
+    es_1500 = volumen_pisco is not None and 1400 <= volumen_pisco <= 1600
+
+    patrones_pack = [
+        "bipack",
+        "bi pack",
+        "6x",
+        "x6",
+        "pack",
+        "promo",
+        "caja 6 un",
+        "caja 6 un.",
+    ]
+    es_pack_pisco = tiene_pisco and any(p in texto for p in patrones_pack)
+
+    # Promos especiales por tamaño de pisco (750 / 1L / 1,5L) + coca (+ opcional hielo)
+    if tiene_pisco and tiene_coca and tiene_hielo:
+        if es_750:
+            return "Promo 750 + coca + hielo"
+        if es_1000:
+            return "Promo 1L + coca + hielo"
+        if es_1500:
+            return "Promo 1.5L + coca + hielo"
+        return "Promo coca + hielo"
+
+    if tiene_pisco and tiene_coca:
+        if es_750:
+            return "Promo 750 + coca"
+        if es_1000:
+            return "Promo 1L + coca"
+        if es_1500:
+            return "Promo 1.5L + coca"
+        return "Promo coca"
+
+    if es_pack_pisco:
+        return "Promo pisco"
+
+    return categoria_base
+
+
+# ================================================================
+# EXTRACCIÓN DE PRODUCTOS
+# ================================================================
+
+
+def extraer_productos(driver, categoria_base: str):
+    """Extrae productos visibles en la página actual de Oxxo (Rappi)."""
+    # Hacemos un par de scrolls para cargar productos
+    try:
+        for _ in range(4):
+            driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+            time.sleep(2)
+    except Exception:
+        pass
+
+    productos = driver.find_elements(By.CSS_SELECTOR, "[data-qa='product']")
+    data = []
+
+    for p in productos:
+        try:
+            # Nombre
+            try:
+                nombre = (
+                    p.find_element(
+                        By.CSS_SELECTOR,
+                        "h3[data-qa='product-name']",
+                    )
+                    .text.strip()
+                )
+            except Exception:
+                nombre = ""
+
+            if not nombre:
+                continue
+
+            categoria_base_local = categoria_base
+
+            if categoria_base_local == "cervezas" and es_sin_alcohol(nombre):
+                continue
+
+            if es_bebida_excluida(nombre):
+                continue
+
+            # URL
+            url = ""
+            try:
+                link = p.find_element(By.CSS_SELECTOR, "a[href]")
+                url = abs_url(link.get_attribute("href") or "")
+            except Exception:
+                url = ""
+
+            # Precio actual (sin considerar "precio real" o tachado)
+            precio_text = "No disponible"
+            try:
+                span_price = p.find_element(
+                    By.CSS_SELECTOR,
+                    "div[data-testid='prices-wrapper'] span[data-qa='product-price']",
+                )
+                precio_text = span_price.text.strip()
+            except Exception:
+                pass
+
+            if precio_text and precio_text != "No disponible":
+                texto = " ".join(precio_text.split())
+                token_con_dolar = None
+                for parte in texto.split():
+                    if "$" in parte:
+                        token_con_dolar = parte
+                        break
+                precio_text = token_con_dolar or texto
+
+            categoria_tmp = clasificar_categoria_promos(nombre, categoria_base_local)
+            categoria_tmp = ajustar_categoria_cervezas(nombre, categoria_tmp)
+            categoria_final = ajustar_categoria_piscos(nombre, categoria_tmp)
+
+            data.append(
+                {
+                    "nombre": nombre,
+                    "precio_text": precio_text,
+                    "precio_num": limpiar_precio(precio_text),
+                    "url": url,
+                    "categoria": categoria_final,
+                    "scraped_at": datetime.utcnow().isoformat(),
+                }
+            )
+        except Exception:
+            continue
+
+    return data
+
+
+# ================================================================
+# SCRAPING PRINCIPAL
+# ================================================================
+
+
+def main():
+    driver = crear_driver()
+    productos_totales = []
+    vistos = set()
+
+    try:
+        for categoria_base, url in CATEGORIAS:
+            print("\n" + "=" * 80)
+            print(f"Oxxo: categoría {categoria_base} -> {url}")
+            print("=" * 80)
+
+            driver.get(url)
+            time.sleep(5)
+
+            productos = extraer_productos(driver, categoria_base)
+
+            nuevos = 0
+            for p in productos:
+                key = (p.get("url"), p.get("nombre"))
+                if key in vistos:
+                    continue
+                vistos.add(key)
+                productos_totales.append(p)
+                nuevos += 1
+
+            print(f"Oxxo: {len(productos)} productos extraídos, {nuevos} nuevos; total acumulado {len(productos_totales)}")
+
+    finally:
+        try:
+            driver.quit()
+        except Exception:
+            pass
+
+    return productos_totales
+
+
+# ================================================================
+# GUARDAR RESULTADOS
+# ================================================================
+
+
+def guardar_en_csv(productos_totales):
+    existing_rows = []
+    if CSV_PATH.exists():
+        with open(CSV_PATH, "r", newline="", encoding="utf-8") as csvfile:
+            reader = csv.DictReader(csvfile)
+            for row in reader:
+                if row.get("Tienda") != "Oxxo":
+                    existing_rows.append(row)
+
+    with open(CSV_PATH, "w", newline="", encoding="utf-8") as csvfile:
+        fieldnames = [
+            "nombre",
+            "precio_text",
+            "precio_num",
+            "url",
+            "categoria",
+            "scraped_at",
+            "Tienda",
+        ]
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in existing_rows:
+            writer.writerow(row)
+        for row in productos_totales:
+            row = dict(row)
+            row["Tienda"] = "Oxxo"
+            writer.writerow(row)
+
+    print(f"\nOxxo: Se guardaron {len(productos_totales)} productos en '{CSV_PATH}'")
+
+
+if __name__ == "__main__":
+    productos = main()
+    guardar_en_csv(productos)
