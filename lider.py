@@ -21,8 +21,8 @@ from selenium.webdriver.support import expected_conditions as EC
 # Fix SSL certificate verification
 ssl._create_default_https_context = ssl._create_unverified_context
 
-ROOT_DIR = Path(r"C:\Users\Manuel\Desktop\Lider")
-CSV_PATH = ROOT_DIR / "BaseDatos.csv"
+ROOT_DIR = Path.cwd()
+CSV_PATH = ROOT_DIR / "radar-ofertas" / "public" / "BaseDatos.csv"
 
 URL_PISCOS = "https://www.lider.cl/browse/bebidas-y-licores/destilados/pisco/45297969_02390463_55366838"
 URL_CERVEZAS = "https://www.lider.cl/browse/bebidas-y-licores/cervezas/45297969_64295593"

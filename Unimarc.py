@@ -17,8 +17,8 @@ from webdriver_manager.chrome import ChromeDriverManager
 # CONFIGURACIÓN
 # ================================================================
 
-ROOT_DIR = Path(r"C:\Users\Manuel\Desktop\Lider")
-CSV_PATH = ROOT_DIR / "BaseDatos.csv"
+ROOT_DIR = Path.cwd()
+CSV_PATH = ROOT_DIR / "radar-ofertas" / "public" / "BaseDatos.csv"
 
 UNIMARC_BASE = "https://www.unimarc.cl"
 

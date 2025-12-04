@@ -1,0 +1,31 @@
+<div class="card" data-store="{{ item.Tienda }}">
+    <div class="card-content">
+        <h3>{{ item.nombre }}</h3>
+        <div class="price">{{ item.precio_text }}</div>
+    </div>
+    <div class="card-footer">
+        <div class="store-badge">
+            {% if item.Tienda == 'Jumbo' %}
+            <img src="{{ url_for('static', filename='img/jumbo.png') }}" alt="Jumbo">
+            {% elif item.Tienda == 'Unimarc' %}
+            <img src="{{ url_for('static', filename='img/unimarc.png') }}" alt="Unimarc">
+            {% elif item.Tienda == 'Opera' %}
+            <img src="{{ url_for('static', filename='img/opera.png') }}" alt="Opera">
+            {% elif item.Tienda == 'Liquidos' %}
+            <img src="{{ url_for('static', filename='img/liquidos.jpeg') }}" alt="Liquidos">
+            {% elif item.Tienda == 'Lider' %}
+            <img src="{{ url_for('static', filename='img/lider.png') }}" alt="Lider">
+            {% else %}
+            <span>{{ item.Tienda }}</span>
+            {% endif %}
+        </div>
+        <a href="{{ item.url }}" target="_blank" class="store-circle {{ item.Tienda }}" title="Ir a la tienda">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+        </a>
+    </div>
+</div>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copetex - Monitor de Precios</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <header>
+        <div class="header-content">
+            <div class="logo-container">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Copetex Logo" class="main-logo">
+            </div>
+
+            <div class="search-container">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        class="search-icon">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Buscar productos..." onkeyup="filterProducts()">
+                </div>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-label">Estado</span>
+                    <span class="stat-value live"><span class="pulse"></span> En Vivo</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Productos</span>
+                    <span class="stat-value">{{ total_products }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Actualizado</span>
+                    <span class="stat-value">{{ last_update }}</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="controls-bar">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab(event, 'Pisco')">Pisco</button>
+            <button class="tab-btn" onclick="openTab(event, 'Promo')">Promos</button>
+            <button class="tab-btn" onclick="openTab(event, 'Cervezas')">Cervezas</button>
+        </div>
+
+        <div class="sort-controls">
+            <span class="sort-label">Ordenar:</span>
+            <button class="sort-btn" onclick="sortProducts('asc')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19V5"></path>
+                    <path d="M5 12l7-7 7 7"></path>
+                </svg>
+                Menor Precio
+            </button>
+            <button class="sort-btn" onclick="sortProducts('desc')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14"></path>
+                    <path d="M19 12l-7 7-7-7"></path>
+                </svg>
+                Mayor Precio
+            </button>
+        </div>
+    </div>
+
+    <div class="filters-container">
+        <div class="store-filters">
+            <button class="store-filter-btn" onclick="filterStore('all')" title="Todas">
+                <span class="all-text">TODAS</span>
+            </button>
+            <button class="store-filter-btn" onclick="filterStore('Jumbo')" title="Jumbo">
+                <img src="{{ url_for('static', filename='img/jumbo.png') }}" alt="Jumbo">
+            </button>
+            <button class="store-filter-btn" onclick="filterStore('Unimarc')" title="Unimarc">
+                <img src="{{ url_for('static', filename='img/unimarc.png') }}" alt="Unimarc">
+            </button>
+            <button class="store-filter-btn" onclick="filterStore('Opera')" title="Opera">
+                <img src="{{ url_for('static', filename='img/opera.png') }}" alt="Opera">
+            </button>
+            <button class="store-filter-btn" onclick="filterStore('Liquidos')" title="Liquidos">
+                <img src="{{ url_for('static', filename='img/liquidos.jpeg') }}" alt="Liquidos">
+            </button>
+            <button class="store-filter-btn" onclick="filterStore('Lider')" title="Lider">
+                <img src="{{ url_for('static', filename='img/lider.png') }}" alt="Lider">
+            </button>
+            <button class="store-filter-btn text-fallback oxxo-btn" onclick="filterStore('Oxxo')" title="Oxxo">
+                OXXO
+            </button>
+            <button class="store-filter-btn text-fallback okmarket-btn" onclick="filterStore('OKmarket')"
+                title="OK Market">
+                OK Market
+            </button>
+        </div>
+    </div>
+
+    <!-- PISCO TAB -->
+    <div id="Pisco" class="tab-content active">
+        {% for cat, items in pisco_data.items() %}
+        {% if items %}
+        <div class="category-section">
+            <h2>{{ cat | replace('_', ' ') | title }} <span class="badge">Top 5</span></h2>
+            <div class="grid">
+                {% for item in items %}
+                {% include 'card_mixin.html' %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- PROMO TAB -->
+    <div id="Promo" class="tab-content">
+        {% for cat, items in promo_data.items() %}
+        {% if items %}
+        <div class="category-section">
+            <h2>{{ cat }}</h2>
+            <div class="grid">
+                {% for item in items %}
+                {% include 'card_mixin.html' %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- CERVEZAS TAB -->
+    <div id="Cervezas" class="tab-content">
+        {% for cat, items in cerveza_data.items() %}
+        {% if items %}
+        <div class="category-section">
+            <h2>{{ cat | replace('_', ' ') | title }}</h2>
+            <div class="grid">
+                {% for item in items %}
+                {% include 'card_mixin.html' %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <script>
+        let currentStore = 'all';
+
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active");
+            }
+            tablinks = document.getElementsByClassName("tab-btn");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabName).style.display = "block";
+            setTimeout(() => {
+                document.getElementById(tabName).classList.add("active");
+            }, 10);
+            evt.currentTarget.className += " active";
+        }
+
+        function filterStore(store) {
+            currentStore = store;
+            var buttons = document.getElementsByClassName("store-filter-btn");
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove("active");
+                if (buttons[i].getAttribute('onclick').includes("'" + store + "'")) {
+                    buttons[i].classList.add("active");
+                }
+            }
+            applyFilters();
+        }
+
+        function filterProducts() {
+            applyFilters();
+        }
+
+        function applyFilters() {
+            var input = document.getElementById('searchInput');
+            var filter = input.value.toUpperCase();
+            var cards = document.getElementsByClassName("card");
+
+            for (var i = 0; i < cards.length; i++) {
+                var h3 = cards[i].getElementsByTagName("h3")[0];
+                var txtValue = h3.textContent || h3.innerText;
+                var store = cards[i].getAttribute('data-store');
+
+                var matchesSearch = txtValue.toUpperCase().indexOf(filter) > -1;
+                var matchesStore = (currentStore === 'all') || (store === currentStore);
+
+                if (matchesSearch && matchesStore) {
+                    cards[i].style.display = "flex";
+                } else {
+                    cards[i].style.display = "none";
+                }
+            }
+        }
+
+        function sortProducts(order) {
+            var grids = document.getElementsByClassName("grid");
+            for (var g = 0; g < grids.length; g++) {
+                var grid = grids[g];
+                var cards = Array.from(grid.getElementsByClassName("card"));
+
+                cards.sort(function (a, b) {
+                    var priceA = parseInt(a.querySelector('.price').innerText.replace(/\D/g, ''));
+                    var priceB = parseInt(b.querySelector('.price').innerText.replace(/\D/g, ''));
+
+                    if (order === 'asc') {
+                        return priceA - priceB;
+                    } else {
+                        return priceB - priceA;
+                    }
+                });
+
+                grid.innerHTML = "";
+                cards.forEach(function (card) {
+                    grid.appendChild(card);
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>
